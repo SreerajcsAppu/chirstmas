@@ -362,43 +362,18 @@ function stopAction() {
   startSong();
 }
 
-const FEMALE_VOICE_RE = /female|woman|heera|zira|samantha|victoria|karen|moira|tessa|veena|lekha|aditi|raveena|priya|neerja|susan|hazel|libby|sonia|aria|jenny|ava|emma|allison/i;
-const MALE_VOICE_RE = /\bmale\b|\bman\b|prabhat|rishi|daniel|george|david|mark|alex|fred|oliver|arthur|thomas|gordon|lee|james|ryan|guy|andrew|brian|christopher|eric|roger|steffan|ravi/i;
-
-function loadVoices() {
-  return new Promise((resolve) => {
-    const existing = window.speechSynthesis.getVoices();
-    if (existing.length > 0) {
-      resolve(existing);
-      return;
-    }
-
-    const done = () => {
-      window.speechSynthesis.removeEventListener("voiceschanged", done);
-      resolve(window.speechSynthesis.getVoices());
-    };
-
-    window.speechSynthesis.addEventListener("voiceschanged", done);
-    setTimeout(done, 700);
-  });
-}
-
-function pickSantaVoice(voices) {
-  const english = voices.filter((v) => /^en(-|_|$)/i.test(v.lang));
-  const pool = english.length > 0 ? english : voices;
-  const nonFemale = pool.filter((v) => !FEMALE_VOICE_RE.test(v.name));
-
+function pickSantaVoice() {
+  const voices = window.speechSynthesis.getVoices();
+  const englishVoices = voices.filter((v) => v.lang.startsWith("en"));
   return (
-    nonFemale.find((v) => /en-IN/i.test(v.lang) && MALE_VOICE_RE.test(v.name)) ||
-    nonFemale.find((v) => MALE_VOICE_RE.test(v.name)) ||
-    nonFemale.find((v) => /en-(GB|US|AU|IN)/i.test(v.lang)) ||
-    nonFemale[0] ||
-    pool[0] ||
+    englishVoices.find((v) => /daniel|george|david|rishi|male/i.test(v.name)) ||
+    englishVoices.find((v) => v.lang === "en-IN") ||
+    englishVoices[0] ||
     null
   );
 }
 
-async function playSantaActionAndVoice(text) {
+function playSantaActionAndVoice(text) {
   clearTimeout(fallbackTimer);
   santaSpeaking = true;
   bgSong.pause();
@@ -410,14 +385,13 @@ async function playSantaActionAndVoice(text) {
   }
 
   window.speechSynthesis.cancel();
-  const voices = await loadVoices();
-  const voice = pickSantaVoice(voices);
 
   const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = voice ? voice.lang : "en-GB";
-  utterance.pitch = 0.58;
-  utterance.rate = 0.84;
+  utterance.lang = "en-IN";
+  utterance.pitch = 0.72;
+  utterance.rate = 0.86;
 
+  const voice = pickSantaVoice();
   if (voice) {
     utterance.voice = voice;
   }
